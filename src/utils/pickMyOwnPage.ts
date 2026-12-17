@@ -21,3 +21,6 @@ export function centeredCutIndex(n: number, spread = 0.2): number {
   const idx = Math.round(frac * n);
   return Math.min(n - 1, Math.max(1, idx));
 }
+
+export const MOBILE_DEFAULT_CARD = 38; // array index 38 = card #39
+export const clampCardIndex = (index: number) => Math.max(0, Math.min(COUNT - 1, index));

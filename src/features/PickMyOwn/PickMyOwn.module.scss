@@ -13,6 +13,9 @@
   flex-direction: column;
   align-items: center;
   position: relative;
+  width: 100%;
+  max-width: 100vw;
+  overflow-x: hidden;
 }
 
 .hint {
@@ -23,12 +26,11 @@
   font-size: clamp(14px, 2vw, 18px);
 }
 
-/* Fan area */
 .fan {
   position: relative;
-  width: 80vw;
-  height: 60vh;
-  overflow: visible;
+  width: 100vw;
+  height: 80vh;
+  overflow: hidden;
   perspective: 1000px;
 
   display: flex;
@@ -36,68 +38,18 @@
   align-items: center;
 }
 
-.idle,
-.shuffle {
-  display: block;
-  .anchor {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-  }
-  .card {
-    transform: rotate(0deg);
-  }
-}
-
-.stack {
-  display: block;
-  .anchor {
-    position: absolute;
-    top: 30%; /* match spread anchor */
-    left: 50%;
-    transform: translate(-50%, -50%);
-  }
-  .card {
-    transform: rotate(var(--left-angle));
-  }
-}
-
-.spread {
-  display: block;
-  .anchor {
-    position: absolute;
-    top: 30%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-  }
-  .card {
-    transform: rotate(0deg);
-  }
-}
-
-.weave,
-.triple {
-  .anchor {
-    position: relative;
-    top: auto;
-    left: auto;
-    transform: none;
-  }
-}
-
 .anchor {
   position: relative;
   width: 0;
   height: 0;
 }
+
 .slot {
   position: absolute;
   bottom: 0;
   left: 0;
 }
 
-/* card in fan */
 .card {
   position: absolute;
   left: calc(var(--card-w) * -0.5);
@@ -120,6 +72,38 @@
     display: block;
     border-radius: inherit;
     pointer-events: none;
+  }
+}
+
+.idle,
+.shuffle {
+  display: block;
+  .anchor {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+  }
+}
+
+.weave,
+.triple {
+  .anchor {
+    position: relative;
+    top: auto;
+    left: auto;
+    transform: none;
+  }
+}
+
+.stack,
+.spread {
+  display: block;
+  .anchor {
+    position: absolute;
+    top: 30%; /* match spread anchor */
+    left: 50%;
+    transform: translate(-50%, -50%);
   }
 }
 
@@ -359,15 +343,19 @@
   transition-delay: var(--sweep, var(--delay, 0ms));
 }
 
-/* Lift ONLY when:
-   - we're in spread
-   - not full
-   - and the card is NOT picked */
-.spread:not(.isPickFull) .card:not(.isPicked):hover,
+/* Desktop hover only */
+@media (hover: hover) and (pointer: fine) {
+  .spread:not(.isPickFull) .card:not(.isPicked):hover {
+    outline: none;
+    transform: rotate(var(--angle)) translateY(-18px);
+    cursor: pointer;
+  }
+}
+
+/* Keyboard focus */
 .spread:not(.isPickFull) .card:not(.isPicked):focus-visible {
   outline: none;
-  transform: rotate(var(--angle)) translateY(-14px);
-  cursor: pointer;
+  transform: rotate(var(--angle)) translateY(-18px);
 }
 
 .fan:not(.spread) .card, // Non-spread phases: cannot pick 
@@ -378,6 +366,225 @@
   cursor: default;
 }
 
+/* =========================================================
+   MOBILE FAN + CARD NAVIGATOR
+   ========================================================= */
+
+@media (max-width: 768px) {
+  .fan {
+    margin-top: 28px;
+  }
+
+  .spread {
+    width: 100%;
+    height: calc(var(--card-h) * 2);
+
+    .anchor {
+      position: absolute;
+
+      top: 50%;
+      left: 50%;
+
+      transform: translate(-50%, -50%) scale(0.68);
+
+      /*
+       * Scale from the centre of the fan.
+       */
+      transform-origin: center bottom;
+    }
+
+    .card {
+      /*
+       * No stagger delay once spread is finished.
+       * Controller should feel immediate.
+       */
+      transition:
+        transform 180ms cubic-bezier(0.2, 0.7, 0.2, 1),
+        opacity 180ms ease,
+        filter 180ms ease;
+
+      transition-delay: 0ms;
+
+      /*
+       * Default mobile card stays in normal fan position.
+       */
+      transform: rotate(var(--angle));
+    }
+  }
+
+  /* THIS is the card selected by the mobile controller. */
+  .spread:not(.isPickFull) .card.focusedCard:not(.isPicked) {
+    outline: none;
+    transform: rotate(var(--angle)) translateY(-36px);
+  }
+
+  /* Picked cards remain dimmed and don't get raised again. */
+  .spread .card.isPicked {
+    transform: rotate(var(--angle));
+  }
+
+  /* No need native HTML drag/drop on mobile. */
+  .fan .card {
+    cursor: default;
+  }
+}
+
+/* =========================================================
+   MOBILE FAN CONTROL
+   ========================================================= */
+.mobileFanControl {
+  display: grid;
+  width: min(88vw, 420px);
+  max-width: 100%;
+  margin: 2px auto 10px;
+  gap: 2px;
+  justify-items: center;
+}
+
+.mobileSliderTouchArea {
+  width: 100%;
+  min-height: 64px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 0 42px;
+
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+
+  cursor: grab;
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+/* Track */
+.mobileSliderTrack {
+  position: relative;
+  width: 100%;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  touch-action: none;
+  cursor: pointer;
+  // Give thumb a little visual room at both ends.
+  margin: 0 auto;
+}
+
+/* Background rail */
+.mobileSliderTrack::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 4px;
+  transform: translateY(-50%);
+  border-radius: 999px;
+  background: rgba($white, 0.18);
+  box-shadow: 0 0 0 1px rgba($white, 0.04);
+}
+
+/* Progress rail */
+.mobileSliderProgress {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  height: 4px;
+  transform: translateY(-50%);
+  border-radius: 999px;
+  background: rgba($gold, 0.75);
+  pointer-events: none;
+}
+
+/*
+   * Moving controller.
+   *
+   * left is set from React:
+   * 0% = card 1
+   * 100% = card 78
+   */
+.mobileSliderThumb {
+  position: absolute;
+  top: 50%;
+  // React controls left.
+  transform: translate(-50%, -50%);
+  display: grid;
+  align-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid rgba($gold, 0.7);
+  border-radius: 999px;
+  background: rgba($dark, 0.96);
+  box-shadow:
+    0 5px 18px rgba($dark, 0.45),
+    0 0 0 1px rgba($white, 0.05) inset;
+  z-index: 4;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  transition:
+    box-shadow 140ms ease,
+    transform 140ms ease;
+}
+
+.mobileSliderThumb.dragging {
+  cursor: grabbing;
+  transform: translate(-50%, -50%) scale(1.04);
+  box-shadow:
+    0 7px 24px rgba($dark, 0.55),
+    0 0 16px rgba($gold, 0.18);
+}
+
+.mobileSliderThumb.sliderHint:not(.dragging) {
+  animation: sliderHint 2.5s ease-in-out 0.4s 2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobileSliderThumb.sliderHint {
+    animation: none;
+  }
+}
+
+@keyframes sliderHint {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+
+  20% {
+    translate: -15px 0;
+  }
+
+  45% {
+    translate: 15px 0;
+  }
+
+  65% {
+    translate: -6px 0;
+  }
+
+  80% {
+    translate: 6px 0;
+  }
+}
+
+// Small grip in the centre.
+.mobileThumbGrip {
+  width: 8px;
+  height: 8px;
+  justify-self: center;
+  border-radius: 50%;
+  background: $gold;
+  box-shadow: 0 0 0 3px rgba($gold, 0.16);
+  pointer-events: none;
+}
+
 /* Dim picked in fan */
 .isPicked {
   opacity: 0.45;
@@ -385,17 +592,6 @@
 }
 
 /* ================== Drop area ================== */
-
-.dropWrap {
-  position: absolute;
-  bottom: 0;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  display: grid;
-  gap: 10px;
-  justify-items: center;
-}
-
 .dropHint {
   color: $text-secondary;
   font-weight: 600;
@@ -415,16 +611,9 @@
   align-items: start;
 }
 
-/* RWD */
-@media (max-width: 640px) {
-  .dropRow {
-    gap: 14px;
-  }
-}
-
 .dropSlot {
-  width: clamp(116px, calc(var(--card-w) * 1.12), calc(var(--card-w) * 1.22));
-  height: clamp(186px, calc(var(--card-h) * 1.12), calc(var(--card-h) * 1.22));
+  width: clamp(150px, calc(var(--card-w) * 1.12), calc(var(--card-w) * 1.22));
+  height: clamp(220px, calc(var(--card-h) * 1.12), calc(var(--card-h) * 1.22));
   border-radius: 14px;
   border: 2px dashed $white-border-glass;
   background: $bg-white-glass;
@@ -465,6 +654,66 @@
   }
 }
 
+.dropWrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-items: center;
+  align-items: center;
+  gap: 16px;
+}
+
+@media (min-width: 769px) {
+  .dropWrap {
+    position: absolute;
+    top: 60%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+  }
+}
+
+/* =========================================================
+   MOBILE DROP AREA
+   ========================================================= */
+@media (max-width: 768px) {
+  .dropHint {
+    text-align: center;
+
+    font-size: 12px;
+    line-height: 1.25;
+  }
+
+  .dropRow {
+    width: 100%;
+
+    display: grid;
+
+    grid-auto-flow: initial;
+
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+
+    gap: clamp(6px, 2vw, 10px);
+  }
+
+  .dropSlot {
+    width: calc(70vw / 3);
+
+    height: auto;
+
+    aspect-ratio: 116 / 186;
+
+    min-width: 0;
+
+    border-radius: 9px;
+  }
+
+  .dropLabel {
+    font-size: 9px;
+
+    letter-spacing: 0.3px;
+  }
+}
+
 @keyframes nextGlow {
   0%,
   100% {
@@ -502,12 +751,7 @@
 .buttonGroup {
   display: flex;
   gap: 24px;
-  margin-top: 20px;
   align-items: center;
-
-  @media (max-width: 576px) {
-    flex-direction: column;
-  }
 
   .nextQuestion {
     @include gold-soft-button;
@@ -518,6 +762,16 @@
     align-items: center;
     gap: 6px;
     @include gold-outline-button($weight: 600);
+  }
+
+  @media (max-width: 768px) {
+    flex-direction: column;
+    margin-top: 28px;
+
+    .nextQuestion,
+    .askChatGpt {
+      font-size: 12px;
+    }
   }
 }
 
@@ -616,7 +870,8 @@
   transition: transform 220ms cubic-bezier(0.2, 0.7, 0.2, 1);
   z-index: 51;
   display: grid;
-  grid-template-rows: auto auto 1fr;
+  grid-template-rows: auto minmax(0, 1fr);
+  overflow: hidden;
 }
 .detailsPanel.open {
   transform: translateX(0);
@@ -672,6 +927,16 @@
   cursor: default;
 }
 
+.detailsContent {
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+
+  touch-action: pan-y;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
 .detailsHero {
   padding: 12px 12px 0;
   img {
@@ -686,7 +951,6 @@
 
 .detailsBody {
   padding: 12px 14px 18px;
-  overflow: auto;
 }
 .detailsTitle {
   margin: 10px 0 6px;
@@ -704,8 +968,7 @@
   line-height: 1.6;
 }
 
-/* Mobile bottom sheet */
-@media (max-width: 640px) {
+@media (max-width: 768px) {
   .detailsPanel {
     left: 0;
     right: 0;
@@ -720,5 +983,16 @@
   }
   .detailsPanel.open {
     transform: translateY(0);
+  }
+  .detailsHero {
+    margin-top: 28px;
+    img {
+      width: auto;
+      max-width: 100%;
+      max-height: 38dvh;
+      object-fit: contain;
+      margin: 0 auto;
+      border-radius: 4px;
+    }
   }
 }

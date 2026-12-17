@@ -4,6 +4,7 @@ import { ScrollText, LogOut, Sparkles } from "lucide-react";
 import { getToken, clearToken, isTokenValid, getDisplayName } from "../../utils/auth";
 import { ROUTES } from "../../routes/paths";
 import styles from "./ProtectedLayout.module.scss";
+import { useIsMobile } from "../../hooks/useIsMobile";
 
 export type ProtectedLayoutContext = {
   setShowReadingTopBar: Dispatch<SetStateAction<boolean>>;
@@ -15,6 +16,7 @@ export default function ProtectedLayout() {
   const displayName = getDisplayName(getToken());
   const isHistoryPage = location.pathname === ROUTES.history;
   const authed = isTokenValid(getToken());
+  const isMobile = useIsMobile();
 
   const isReadingPage =
     location.pathname.startsWith(ROUTES.pickMyOwn) ||
@@ -48,9 +50,11 @@ export default function ProtectedLayout() {
       <div
         className={`${styles.topBar} ${hideTopBar ? styles.topBarHidden : styles.topBarVisible}`}
       >
-        <div className={styles.user}>
-          Hi, <span className={styles.name}>{displayName}</span>
-        </div>
+        {!isMobile && (
+          <div className={styles.user}>
+            Hi, <span className={styles.name}>{displayName}</span>
+          </div>
+        )}
         <div className={styles.actions}>
           <button
             type="button"
