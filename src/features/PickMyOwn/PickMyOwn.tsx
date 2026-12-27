@@ -16,6 +16,8 @@ import GotoIcon from "../../assets/gotoIcon.svg?react";
 import { useChatGptPrompt } from "../../hooks/useChatGptPrompt";
 import { useIsMobile } from "../../hooks/useIsMobile";
 
+const labels = ["past", "now", "future"] as const;
+
 const PickMyOwn: FC = () => {
   const { data: cards, error } = useTarotCards();
   const location = useLocation();
@@ -26,33 +28,40 @@ const PickMyOwn: FC = () => {
   const { setShowReadingTopBar } = useOutletContext<ProtectedLayoutContext>();
   const geo = usePickMyOwnGeometry();
   const isMobile = useIsMobile();
-  const [focusedCard, setFocusedCard] = useState(CONSTS.MOBILE_DEFAULT_CARD);
+  const [focusedCard, setFocusedCard] = useState<number | null>(
+    isMobile ? CONSTS.MOBILE_DEFAULT_CARD : null,
+  );
   const mobileTrackRef = useRef<HTMLDivElement | null>(null);
   const mobileDragPointerRef = useRef<number | null>(null);
   const [isMobileControlDragging, setIsMobileControlDragging] = useState(false);
   const [hasPlayedSliderHint, setHasPlayedSliderHint] = useState(false);
 
   /** Percentage used to position the controller. */
-  const mobileControlPercent = CONSTS.COUNT > 1 ? (focusedCard / (CONSTS.COUNT - 1)) * 100 : 50;
+  const mobileCardIndex = focusedCard ?? CONSTS.MOBILE_DEFAULT_CARD;
+  const mobileControlPercent = CONSTS.COUNT > 1 ? (mobileCardIndex / (CONSTS.COUNT - 1)) * 100 : 50;
 
-  /** Selected + flipped */
-  const [drawnCardIndexes, setDrawnCardIndexes] = useState<number[]>([]);
   const [flipped, setFlipped] = useState<Set<number>>(new Set());
 
   /** Drag & drop slots (exactly 3) */
   const [slots, setSlots] = useState<(number | null)[]>([null, null, null]);
   const [overSlot, setOverSlot] = useState<number | null>(null);
+  const drawnCardIndexes = slots.filter((idx): idx is number => idx !== null);
 
   /** Drawer state */
   const autoOpenDoneRef = useRef(false);
-  const autoFlipDoneRef = useRef(false);
   const [detailSlot, setDetailSlot] = useState<number | null>(null);
   const closeDetail = () => setDetailSlot(null);
 
-  const threeSelected = slots.every((s) => s != null);
-  const allFlipped = threeSelected && slots.every((s) => s != null && flipped.has(s));
-  const savedOnceRef = useRef(false);
+  const threeSelected = drawnCardIndexes.length === 3;
+  const allFlipped = threeSelected && drawnCardIndexes.every((idx) => flipped.has(idx));
   const [createDrawError, setCreateDrawError] = useState<string | null>(null);
+
+  // reset focused card
+  useEffect(() => {
+    if (isMobile) {
+      setFocusedCard((current) => current ?? CONSTS.MOBILE_DEFAULT_CARD);
+    }
+  }, [isMobile]);
 
   // show top bar once all flipped
   useEffect(() => {
@@ -64,10 +73,9 @@ const PickMyOwn: FC = () => {
   useEffect(() => {
     if (isDemo) return; // NO saving function for demo
 
-    if (!cards || !allFlipped || autoOpenDoneRef.current || savedOnceRef.current) return;
+    if (!cards || !allFlipped || autoOpenDoneRef.current) return;
     setDetailSlot(0);
     autoOpenDoneRef.current = true;
-    savedOnceRef.current = true;
 
     (async () => {
       try {
@@ -82,7 +90,6 @@ const PickMyOwn: FC = () => {
           })),
         });
       } catch {
-        savedOnceRef.current = false;
         setCreateDrawError("Failed to save this reading. Please report to admin.");
       }
     })();
@@ -91,37 +98,33 @@ const PickMyOwn: FC = () => {
   // Close drawer on ESC
   useEffect(() => {
     if (detailSlot === null) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && closeDetail();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setDetailSlot(null);
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [detailSlot]);
 
   const resetForNewRun = () => {
-    setDrawnCardIndexes([]);
     setSlots([null, null, null]);
+    setOverSlot(null);
     setFlipped(new Set());
     setDetailSlot(null);
     setCreateDrawError(null);
-    setFocusedCard(CONSTS.MOBILE_DEFAULT_CARD);
+    setFocusedCard(isMobile ? CONSTS.MOBILE_DEFAULT_CARD : null);
     setIsMobileControlDragging(false);
     mobileDragPointerRef.current = null;
     autoOpenDoneRef.current = false;
-    autoFlipDoneRef.current = false;
-    savedOnceRef.current = false;
   };
 
   const { phase, cutA, cutB, startShuffle } = usePickMyOwnPhases(resetForNewRun);
 
   /** Auto-flip sequence after 3 are picked (0.5s delay, staggered) */
   useEffect(() => {
-    if (!threeSelected || autoFlipDoneRef.current) return;
+    if (!threeSelected) return;
     const [a, b, c] = slots as [number, number, number];
 
     const t0 = setTimeout(() => setFlipped((s) => new Set(s).add(a)), 500);
     const t1 = setTimeout(() => setFlipped((s) => new Set(s).add(b)), 500 + 220);
     const t2 = setTimeout(() => setFlipped((s) => new Set(s).add(c)), 500 + 440);
-
-    autoFlipDoneRef.current = true;
 
     return () => {
       clearTimeout(t0);
@@ -131,15 +134,19 @@ const PickMyOwn: FC = () => {
   }, [threeSelected, slots]);
 
   /** Sequence control */
-  const labels = ["past", "now", "future"] as const;
   const nextSlotIndex = drawnCardIndexes.length; // 0=past, 1=now, 2=future
   const nextLabel = labels[nextSlotIndex] ?? null;
 
-  const isPickFull = drawnCardIndexes.length >= 3;
+  const isPickFull = nextSlotIndex >= labels.length;
   const mid = Math.floor(CONSTS.COUNT / 2);
+  const a = cutA ?? mid - Math.floor(CONSTS.COUNT * 0.18);
+  const b = cutB ?? mid + Math.floor(CONSTS.COUNT * 0.18);
 
   const hasFocusedCard =
-    phase === "spread" && !isPickFull && !drawnCardIndexes.includes(focusedCard);
+    phase === "spread" &&
+    !isPickFull &&
+    focusedCard !== null &&
+    !drawnCardIndexes.includes(focusedCard);
 
   const updateMobileFocusedCardFromX = (clientX: number) => {
     const track = mobileTrackRef.current;
@@ -160,8 +167,11 @@ const PickMyOwn: FC = () => {
   };
 
   const moveFocusedCard = (direction: -1 | 1) => {
-    setFocusedCard((current) => CONSTS.clampCardIndex(current + direction));
+    setFocusedCard((current) =>
+      CONSTS.clampCardIndex((current ?? CONSTS.MOBILE_DEFAULT_CARD) + direction),
+    );
   };
+
   /** Mobile slider helpers **/
   const onMobileSliderPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (!isMobile || phase !== "spread" || isPickFull) {
@@ -208,12 +218,16 @@ const PickMyOwn: FC = () => {
 
   /** Drag helpers */
   const onDragStartCard = (e: DragEvent, idx: number) => {
-    if (isMobile) {
+    if (
+      isMobile ||
+      phase !== "spread" ||
+      isPickFull ||
+      drawnCardIndexes.includes(idx) // already selected
+    ) {
       e.preventDefault();
       return;
     }
-    if (phase !== "spread") return;
-    if (drawnCardIndexes.includes(idx)) return; // already selected
+
     e.dataTransfer.setData("text/plain", String(idx));
     e.dataTransfer.effectAllowed = "copy";
   };
@@ -224,7 +238,6 @@ const PickMyOwn: FC = () => {
       next[slotIndex] = cardIndex;
       return next;
     });
-    setDrawnCardIndexes((d) => [...d, cardIndex]);
   };
 
   const onDropToSlot = (slotIndex: number, e: DragEvent) => {
@@ -302,6 +315,10 @@ const PickMyOwn: FC = () => {
   }
   if (error || !cards) return <p style={{ color: "red" }}>Failed to load cards.</p>;
 
+  /** Details drawer derived values */
+  const detailCardIdx = detailSlot !== null ? slots[detailSlot] : null;
+  const detailCard = detailCardIdx != null ? cards[detailCardIdx] : null;
+
   return (
     <div className={styles.container} style={geo.rootVars}>
       {phase !== "spread" && <h5 className={styles.hint}>Focus on your question</h5>}
@@ -335,8 +352,6 @@ const PickMyOwn: FC = () => {
             const weaveCluster = (i % 3) + 1;
 
             // For triple: assign left/mid/right based on cutA/cutB
-            const a = cutA ?? mid - Math.floor(CONSTS.COUNT * 0.18);
-            const b = cutB ?? mid + Math.floor(CONSTS.COUNT * 0.18);
             const tri = i < a ? 0 : i < b ? 1 : 2; // 0=left,1=mid,2=right
 
             const vars: CSSVars = {
@@ -373,6 +388,11 @@ const PickMyOwn: FC = () => {
                       setFocusedCard(i);
                     }
                   }}
+                  onFocus={() => {
+                    if (!isMobile && canPick) {
+                      setFocusedCard(i);
+                    }
+                  }}
                   onDragStart={(e) => onDragStartCard(e, i)}
                   className={[
                     styles.card,
@@ -387,7 +407,6 @@ const PickMyOwn: FC = () => {
                   }
                   aria-current={isFocused ? "true" : undefined}
                   aria-disabled={!canPick}
-                  aria-grabbed={!isMobile && phase === "spread" && !picked ? "true" : undefined}
                 >
                   <img src={src} alt="" />
                 </button>
@@ -440,7 +459,7 @@ const PickMyOwn: FC = () => {
                 aria-label="Choose tarot card"
                 aria-valuemin={1}
                 aria-valuemax={CONSTS.COUNT}
-                aria-valuenow={focusedCard + 1}
+                aria-valuenow={mobileCardIndex + 1}
                 aria-disabled={isPickFull}
                 onKeyDown={(e) => {
                   if (isPickFull) return;
@@ -470,9 +489,9 @@ const PickMyOwn: FC = () => {
               {labels.map((label, slotIdx) => {
                 const cardIdx = slots[slotIdx];
                 const filled = cardIdx != null;
-                const flipOn = filled ? flipped.has(cardIdx!) : false;
+                const flipOn = cardIdx !== null && flipped.has(cardIdx);
                 const isNext = slotIdx === nextSlotIndex && !filled;
-                const canSelectFocusedCard = isNext && hasFocusedCard;
+                const canSelectFocusedCard = isNext && hasFocusedCard && focusedCard !== null;
                 return (
                   <div
                     key={slotIdx}
@@ -523,11 +542,12 @@ const PickMyOwn: FC = () => {
               )}
               {createDrawError && <div className={styles.saveError}>{createDrawError}</div>}
               <div className={styles.buttonGroup}>
-                <button className={styles.askChatGpt} onClick={copyPrompt}>
+                <button type="button" className={styles.askChatGpt} onClick={copyPrompt}>
                   Ask ChatGPT to explain it
                   <GotoIcon />
                 </button>
                 <button
+                  type="button"
                   className={styles.nextQuestion}
                   onClick={() =>
                     navigate(isDemo ? ROUTES.demo : ROUTES.protectedHome, { replace: true })
@@ -538,64 +558,64 @@ const PickMyOwn: FC = () => {
               </div>
             </>
           )}
-          {detailSlot !== null &&
-            (() => {
-              const cardIdx = slots[detailSlot]!;
-              const card = cards[cardIdx];
-
-              return (
-                <>
-                  <div className={styles.detailsScrim} onClick={closeDetail} />
-                  <aside
-                    className={`${styles.detailsPanel} ${styles.open}`}
-                    role="dialog"
-                    aria-modal="true"
-                    aria-label="Card details"
+          {detailSlot !== null && detailCardIdx != null && (
+            <>
+              <div className={styles.detailsScrim} onClick={closeDetail} />
+              <aside
+                className={`${styles.detailsPanel} ${styles.open}`}
+                role="dialog"
+                aria-modal="true"
+                aria-label="Card details"
+              >
+                <header className={styles.detailsHeader}>
+                  <div className={styles.detailsTabs}>
+                    {labels.map((label, i) => {
+                      const enabled = slots[i] != null;
+                      return (
+                        <button
+                          key={label}
+                          type="button"
+                          className={[
+                            styles.detailsTab,
+                            i === detailSlot ? styles.active : "",
+                          ].join(" ")}
+                          onClick={() => enabled && setDetailSlot(i)}
+                          disabled={!enabled}
+                        >
+                          {label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <button
+                    type="button"
+                    className={styles.detailsClose}
+                    onClick={closeDetail}
+                    aria-label="Close"
                   >
-                    <header className={styles.detailsHeader}>
-                      <div className={styles.detailsTabs}>
-                        {labels.map((label, i) => {
-                          const enabled = slots[i] != null;
-                          return (
-                            <button
-                              key={label}
-                              type="button"
-                              className={[
-                                styles.detailsTab,
-                                i === detailSlot ? styles.active : "",
-                              ].join(" ")}
-                              onClick={() => enabled && setDetailSlot(i)}
-                              disabled={!enabled}
-                            >
-                              {label}
-                            </button>
-                          );
-                        })}
-                      </div>
-                      <button
-                        className={styles.detailsClose}
-                        onClick={closeDetail}
-                        aria-label="Close"
-                      >
-                        ✕
-                      </button>
-                    </header>
-                    <div className={styles.detailsContent}>
-                      <div className={styles.detailsHero}>
-                        <img src={imageUrlByIndex(cardIdx)} alt={card?.name ?? `card ${cardIdx}`} />
-                      </div>
+                    ✕
+                  </button>
+                </header>
+                <div className={styles.detailsContent}>
+                  <div className={styles.detailsHero}>
+                    <img
+                      src={imageUrlByIndex(detailCardIdx)}
+                      alt={detailCard?.name ?? `card ${detailCardIdx}`}
+                    />
+                  </div>
 
-                      <div className={styles.detailsBody}>
-                        <h3 className={styles.detailsTitle}>{card?.name ?? `#${cardIdx}`}</h3>
-                        {card?.meaning_up && (
-                          <p className={styles.detailsMeaning}>{card.meaning_up}</p>
-                        )}
-                      </div>
-                    </div>
-                  </aside>
-                </>
-              );
-            })()}
+                  <div className={styles.detailsBody}>
+                    <h3 className={styles.detailsTitle}>
+                      {detailCard?.name ?? `#${detailCardIdx}`}
+                    </h3>
+                    {detailCard?.meaning_up && (
+                      <p className={styles.detailsMeaning}>{detailCard.meaning_up}</p>
+                    )}
+                  </div>
+                </div>
+              </aside>
+            </>
+          )}
         </>
       )}
     </div>
