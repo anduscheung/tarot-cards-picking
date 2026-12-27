@@ -24,16 +24,22 @@ const SummonCircle: FC = () => {
   }
 
   return (
-    <div className={styles.container}>
-      <RingOuter className={styles.ringOuter} />
-      <Symbols className={styles.symbols} />
-      <Words className={styles.words} />
-      <RingInner className={styles.ringInner} />
-      <Circle4 className={styles.circle4} />
-      <Circle3 className={styles.circle3} />
-      <Circle2 className={styles.circle2} />
-      <Circle1 className={styles.circle1} />
-      <Star className={styles.star} />
+    <div className={styles.stage}>
+      <div className={styles.container}>
+        <RingOuter className={styles.ringOuter} />
+        <Words className={styles.words} />
+        <div className={styles.core}>
+          <div className={styles.symbolGlow} />
+          <Symbols className={styles.symbols} />
+          <RingInner className={styles.ringInner} />
+          <Circle4 className={styles.circle4} />
+          <Circle3 className={styles.circle3} />
+          <Circle2 className={styles.circle2} />
+          <Circle1 className={styles.circle1} />
+          <div className={styles.starGlow} />
+          <Star className={styles.star} />
+        </div>
+      </div>
     </div>
   );
 };
