@@ -82,7 +82,6 @@ const PickMyOwn: FC = () => {
           })),
         });
       } catch {
-        // if it failed, allow retry by flipping flag back
         savedOnceRef.current = false;
         setCreateDrawError("Failed to save this reading. Please report to admin.");
       }
@@ -241,7 +240,7 @@ const PickMyOwn: FC = () => {
     const raw = e.dataTransfer.getData("text/plain");
     const idx = Number(raw);
 
-    if (Number.isNaN(idx)) return;
+    if (raw.trim() === "" || !Number.isInteger(idx) || idx < 0 || idx >= CONSTS.COUNT) return;
     if (drawnCardIndexes.includes(idx)) return;
     if (isPickFull) return;
 
@@ -361,27 +360,33 @@ const PickMyOwn: FC = () => {
 
             const picked = drawnCardIndexes.includes(i);
             const isTopCardAttention = phase === "idle" && i === CONSTS.COUNT - 1;
-            const isMobileFocused = isMobile && hasFocusedCard && i === focusedCard;
+            const isFocused = hasFocusedCard && i === focusedCard;
+            const canPick = phase === "spread" && !picked && !isPickFull;
 
             return (
               <div key={i} className={styles.slot}>
                 <button
                   type="button"
-                  draggable={!isMobile && phase === "spread" && !picked && !isPickFull}
+                  draggable={!isMobile && canPick}
+                  onMouseEnter={() => {
+                    if (!isMobile && canPick) {
+                      setFocusedCard(i);
+                    }
+                  }}
                   onDragStart={(e) => onDragStartCard(e, i)}
                   className={[
                     styles.card,
                     picked ? styles.isPicked : "",
                     isTopCardAttention ? styles.attention : "",
-                    isMobileFocused ? styles.focusedCard : "",
+                    isFocused ? styles.focusedCard : "",
                   ].join(" ")}
                   style={vars}
                   onClick={() => onCardClick(i)}
                   aria-label={
-                    isMobileFocused ? `Card ${i + 1}, currently focused` : `Tarot card ${i + 1}`
+                    isFocused ? `Card ${i + 1}, currently focused` : `Tarot card ${i + 1}`
                   }
-                  aria-current={isMobileFocused ? "true" : undefined}
-                  aria-disabled={phase !== "spread" || picked || isPickFull}
+                  aria-current={isFocused ? "true" : undefined}
+                  aria-disabled={!canPick}
                   aria-grabbed={!isMobile && phase === "spread" && !picked ? "true" : undefined}
                 >
                   <img src={src} alt="" />
@@ -483,7 +488,6 @@ const PickMyOwn: FC = () => {
                     onDrop={(e) => onDropToSlot(slotIdx, e)}
                     role="region"
                     aria-label={`Drop zone ${slotIdx + 1} (${label})`}
-                    aria-disabled={slotIdx !== nextSlotIndex || !!slots[slotIdx]}
                   >
                     {filled ? (
                       <button
