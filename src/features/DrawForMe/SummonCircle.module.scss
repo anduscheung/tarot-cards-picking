@@ -1,5 +1,14 @@
 @use "../../styles/tokens" as *;
 
+.stage {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: clip;
+  contain: paint;
+}
+
 .container {
   position: relative;
   width: 700px;
@@ -27,50 +36,34 @@
   }
 }
 
-.container svg {
+.container > *,
+.core > * {
   position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  opacity: 0;
-  transition:
-    opacity 0.2s ease-out,
-    transform 0.2s ease-out;
+}
+
+// Zoom the central artwork as one layer after the spins finish.
+.core {
+  animation: scaleAndExit 2s 7.5s forwards;
 }
 
 .star {
-  animation:
-    fade-in 4s ease-out forwards,
-    glowEffect 4s ease-in-out forwards,
-    scaleAndExit 2s forwards;
-  animation-delay: 3s, 2.8s, 7.5s;
+  animation: fade-in 4s ease-out 3s backwards;
 }
 
 .circle1 {
-  animation:
-    fade-in 0.2s ease-out forwards,
-    scaleAndExit 2s forwards;
-  animation-delay: 1.5s, 7.5s;
+  animation: fade-in 0.2s ease-out 1.5s backwards;
 }
 
 .circle2 {
-  animation:
-    fade-in 0.2s ease-out forwards,
-    scaleAndExit 2s forwards;
-  animation-delay: 1.8s, 7.5s;
+  animation: fade-in 0.2s ease-out 1.8s backwards;
 }
 
-.circle3 {
-  animation:
-    fade-in 0.6s ease-out forwards,
-    scaleAndExit 2s forwards;
-  animation-delay: 1.8s, 7.5s;
-}
-
+.circle3,
 .circle4 {
-  animation:
-    fade-in 0.6s ease-out forwards,
-    scaleAndExit 2s forwards;
-  animation-delay: 1.8s, 7.5s;
+  animation: fade-in 0.6s ease-out 1.8s backwards;
 }
 
 .words {
@@ -84,63 +77,53 @@
   fill: none;
   stroke: $gold;
   stroke-width: 0.5;
-  stroke-dasharray: 100;
-  stroke-dashoffset: 100;
-  animation:
-    draw 1.8s ease forwards,
-    glow 2s ease-in-out forwards;
-  animation-delay: 0s, 1s;
+  --dash: 100;
+  stroke-dasharray: var(--dash);
+  animation: draw 1.8s ease backwards;
 }
 
 .symbols path {
   stroke: $gold;
   fill: none;
   stroke-width: 1;
-  stroke-dasharray: 1000;
-  stroke-dashoffset: 1000;
-  animation: draw 10s ease forwards;
-  animation-delay: 0s;
+  // The longest symbol path is 122.1 units in the SVG viewBox.
+  --dash: 125;
+  stroke-dasharray: var(--dash);
+  animation: draw 1.25s cubic-bezier(0.4, 0.16, 0.7, 0.48) backwards;
 }
 
 .symbols rect {
   stroke-width: 1;
-  stroke-dasharray: 1000;
-  stroke-dashoffset: 1000;
-  animation:
-    draw 2s ease forwards,
-    glowEffect 4s ease-in-out forwards;
-  animation-delay: 0s, 2.2s;
+  --dash: 1000;
+  stroke-dasharray: var(--dash);
+  animation: draw 2s ease backwards;
 }
 
 .symbols {
-  animation:
-    fade-in 0.2s ease-out forwards,
-    scaleAndExit 2s forwards;
-  animation-delay: 0s, 7.5s;
+  animation: fade-in 0.2s ease-out;
 }
 
 .ringInner {
   animation:
     fade-in 0.6s ease-out forwards,
     spin 3s cubic-bezier(0.71, 0.23, 0.84, 0.53) forwards,
-    spin2 2s linear forwards,
-    scaleAndExit 2s forwards;
-  animation-delay: 0s, 1.8s, 4.8s, 7.5s;
+    spin2 2s linear forwards;
+  animation-delay: 0s, 1.8s, 4.8s;
   transform-origin: center;
 
   path:first-of-type {
     stroke-width: 10;
-    stroke-dasharray: 915;
-    stroke-dashoffset: 915;
-    animation: draw 0.6s linear forwards;
+    --dash: 915;
+    stroke-dasharray: var(--dash);
+    animation: draw 0.6s linear backwards;
     animation-delay: 0s;
   }
 
   path:not(:first-of-type) {
     stroke-width: 1;
-    stroke-dasharray: 10;
-    stroke-dashoffset: 10;
-    animation: draw 0.0061s linear forwards;
+    --dash: 10;
+    stroke-dasharray: var(--dash);
+    animation: draw 0.0061s linear backwards;
   }
 
   @for $i from 97 through 2 {
@@ -152,31 +135,42 @@
 
 .ringOuter {
   animation:
-    fade-in 0.4s ease-out forwards,
+    fade-in 0.4s ease-out backwards,
     spin-anticlockwise 4s cubic-bezier(0.62, 0.21, 0.74, 0.44) 1 forwards,
     scaleAndExit 2s forwards;
   animation-delay: 2.2s, 2.5s, 6.5s;
 }
 
-@keyframes glowEffect {
-  0% {
-    filter: drop-shadow(0 0 0px $gold-light);
+// Gradients provide soft light without filtered surfaces during the zoom.
+.starGlow,
+.symbolGlow {
+  opacity: 0;
+  pointer-events: none;
+  background: radial-gradient(circle closest-side, #ffbb3355, transparent 50%);
+  animation: glowPulse 4s ease-in-out 2.8s;
+}
+
+.symbolGlow {
+  background: radial-gradient(circle closest-side, transparent 39%, #ffb30030 54%, transparent 74%);
+  animation-delay: 2.2s;
+}
+
+@keyframes glowPulse {
+  0%, 100% {
+    opacity: 0;
   }
-  25% {
-    filter: drop-shadow(0 0 25px $gold-light);
+  25%, 75% {
+    opacity: 1;
   }
   50% {
-    filter: drop-shadow(0 0 15px $gold-light);
-  }
-  75% {
-    filter: drop-shadow(0 0 25px $gold-light);
-  }
-  100% {
-    filter: drop-shadow(0 0 0px $gold-light);
+    opacity: 0.55;
   }
 }
 
 @keyframes draw {
+  from {
+    stroke-dashoffset: var(--dash);
+  }
   to {
     stroke-dashoffset: 0;
   }
@@ -191,30 +185,31 @@
   }
 }
 
+// Independent rotation preserves the final angle while scaleAndExit runs.
 @keyframes spin {
   0% {
-    transform: rotate(0deg);
+    rotate: 0deg;
   }
   100% {
-    transform: rotate(360deg);
+    rotate: 360deg;
   }
 }
 
 @keyframes spin2 {
   0% {
-    transform: rotate(360deg);
+    rotate: 360deg;
   }
   100% {
-    transform: rotate(720deg);
+    rotate: 720deg;
   }
 }
 
 @keyframes spin-anticlockwise {
   0% {
-    transform: rotate(0deg);
+    rotate: 0deg;
   }
   100% {
-    transform: rotate(-450deg);
+    rotate: -450deg;
   }
 }
 
