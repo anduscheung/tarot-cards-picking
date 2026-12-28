@@ -19,7 +19,7 @@ import { useIsMobile } from "../../hooks/useIsMobile";
 const labels = ["past", "now", "future"] as const;
 
 const PickMyOwn: FC = () => {
-  const { data: cards, error } = useTarotCards();
+  const { data: cards, error, isPending } = useTarotCards();
   const location = useLocation();
   const { state } = location as { state: LocationState | null };
   const isDemo = location.pathname.startsWith(ROUTES.demo);
@@ -314,6 +314,7 @@ const PickMyOwn: FC = () => {
   if (!question) {
     return <Navigate to={isDemo ? ROUTES.demo : ROUTES.protectedHome} replace />;
   }
+  if (isPending) return null;
   if (error || !cards) return <p style={{ color: "red" }}>Failed to load cards.</p>;
 
   /** Details drawer derived values */

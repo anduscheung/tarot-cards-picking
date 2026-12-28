@@ -15,7 +15,7 @@ import { ROUTES } from "../../routes";
 const TOTAL_ANIMATION_DURATION = 12000;
 
 const DrawForMe: FC = () => {
-  const { data: cards, error } = useTarotCards();
+  const { data: cards, error, isPending } = useTarotCards();
   const location = useLocation();
   const { state } = location as { state: LocationState | null };
   const isDemo = location.pathname.startsWith(ROUTES.demo);
@@ -80,6 +80,7 @@ const DrawForMe: FC = () => {
   if (!question) {
     return <Navigate to={isDemo ? ROUTES.demo : ROUTES.protectedHome} replace />;
   }
+  if (isPending) return null;
   if (error || !cards) return <p style={{ color: "red" }}>Failed to load cards.</p>;
 
   return (
