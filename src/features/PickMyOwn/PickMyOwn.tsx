@@ -116,6 +116,7 @@ const PickMyOwn: FC = () => {
   };
 
   const { phase, cutA, cutB, startShuffle } = usePickMyOwnPhases(resetForNewRun);
+  const shouldReserveMobileSpace = isMobile && phase === "stack";
 
   /** Auto-flip sequence after 3 are picked (0.5s delay, staggered) */
   useEffect(() => {
@@ -420,8 +421,13 @@ const PickMyOwn: FC = () => {
           MOBILE FAN CONTROLLER
       ================================= */}
 
-      {isMobile && phase === "spread" && (
-        <div className={styles.mobileFanControl}>
+      {isMobile && (phase === "spread" || shouldReserveMobileSpace) && (
+        <div
+          className={[
+            styles.mobileFanControl,
+            shouldReserveMobileSpace ? styles.reserveSpace : "",
+          ].join(" ")}
+        >
           <div
             className={styles.mobileSliderTouchArea}
             onPointerDown={onMobileSliderPointerDown}
@@ -476,9 +482,14 @@ const PickMyOwn: FC = () => {
         </div>
       )}
       {/* ======= Drop area under spread (sequence enforced) ======= */}
-      {phase === "spread" && (
+      {(phase === "spread" || shouldReserveMobileSpace) && (
         <>
-          <div className={styles.dropWrap} aria-label="Drop area for your 3 cards">
+          <div
+            className={[styles.dropWrap, shouldReserveMobileSpace ? styles.reserveSpace : ""].join(
+              " ",
+            )}
+            aria-label="Drop area for your 3 cards"
+          >
             <div className={styles.dropHint}>
               {isMobile ? "Choose 3 cards" : "Drag 3 cards"} —{" "}
               <span className={styles.step}>

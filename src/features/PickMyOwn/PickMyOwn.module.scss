@@ -361,12 +361,12 @@
 /* =========================================================
    MOBILE FAN + CARD NAVIGATOR
    ========================================================= */
-
 @media (max-width: 768px) {
   .fan {
     margin-top: 28px;
   }
 
+  .stack,
   .spread {
     width: 100%;
     height: calc(var(--card-h) * 2);
@@ -384,7 +384,9 @@
        */
       transform-origin: center bottom;
     }
+  }
 
+  .spread {
     .card {
       /*
        * No stagger delay once spread is finished.
@@ -418,6 +420,11 @@
   /* No need native HTML drag/drop on mobile. */
   .fan .card {
     cursor: default;
+  }
+
+  .reserveSpace {
+    visibility: hidden;
+    pointer-events: none;
   }
 }
 
