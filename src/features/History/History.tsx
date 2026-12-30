@@ -246,35 +246,37 @@ const History: FC = () => {
                 return (
                   <div key={d.id} className={`${styles.entry} ${isOpen ? styles.entryOpen : ""}`}>
                     <div className={styles.entryTop}>
-                      <div className={styles.left}>
+                      <div className={`${styles.leftWrap} ${styles.lessOpacity}`}>
                         <div>{formatDate(d.created_at)}</div>
                         <div className={styles.mode}>{modeLabel(d.mode)}</div>
-                        <button
-                          type="button"
-                          className={`${styles.reactionButton} ${styles.likeButton} ${
-                            d.reaction === "like" ? styles.activeReaction : ""
-                          }`}
-                          onClick={() =>
-                            handleSaveReaction(d.id, d.reaction === "like" ? null : "like")
-                          }
-                          aria-label="Like this reading"
-                          aria-pressed={d.reaction === "like"}
-                        >
-                          <ThumbsUp className={styles.reactionIcon} size={16} />
-                        </button>
-                        <button
-                          type="button"
-                          className={`${styles.reactionButton} ${styles.dislikeButton} ${
-                            d.reaction === "dislike" ? styles.activeReaction : ""
-                          }`}
-                          onClick={() =>
-                            handleSaveReaction(d.id, d.reaction === "dislike" ? null : "dislike")
-                          }
-                          aria-label="Dislike this reading"
-                          aria-pressed={d.reaction === "dislike"}
-                        >
-                          <ThumbsDown className={styles.reactionIcon} size={16} />
-                        </button>
+                        <div className={styles.leftWrap}>
+                          <button
+                            type="button"
+                            className={`${styles.reactionButton} ${styles.likeButton} ${
+                              d.reaction === "like" ? styles.activeReaction : ""
+                            }`}
+                            onClick={() =>
+                              handleSaveReaction(d.id, d.reaction === "like" ? null : "like")
+                            }
+                            aria-label="Like this reading"
+                            aria-pressed={d.reaction === "like"}
+                          >
+                            <ThumbsUp className={styles.reactionIcon} size={16} />
+                          </button>
+                          <button
+                            type="button"
+                            className={`${styles.reactionButton} ${styles.dislikeButton} ${
+                              d.reaction === "dislike" ? styles.activeReaction : ""
+                            }`}
+                            onClick={() =>
+                              handleSaveReaction(d.id, d.reaction === "dislike" ? null : "dislike")
+                            }
+                            aria-label="Dislike this reading"
+                            aria-pressed={d.reaction === "dislike"}
+                          >
+                            <ThumbsDown className={styles.reactionIcon} size={16} />
+                          </button>
+                        </div>
                       </div>
                       <button
                         type="button"
